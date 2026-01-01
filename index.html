@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>알고리즘 시각화 학습 홈페이지</title>
+<style>
+/* ----------------- 기본 스타일 ----------------- */
+body {
+  font-family: 'Segoe UI', sans-serif;
+  background:#f1f3f5;
+  margin:0;
+}
+.container {
+  width:1000px;
+  margin:40px auto;
+  background:white;
+  padding:30px;
+  border-radius:12px;
+  box-shadow:0 4px 12px rgba(0,0,0,0.1);
+}
+h1,h2 { text-align:center; margin-bottom:15px; }
+.controls { text-align:center; margin-bottom:20px; }
+button {
+  padding:10px 18px;
+  margin:5px;
+  border:none;
+  border-radius:6px;
+  background:#343a40;
+  color:white;
+  cursor:pointer;
+}
+button:hover { background:#495057; }
+button:disabled { background:#adb5bd; cursor:not-allowed; }
+#array {
+  display:flex;
+  justify-content:center;
+  align-items:flex-end;
+  height:280px;
+  margin:20px 0;
+  position:relative;
+}
+.bar {
+  width:32px;
+  margin:0 4px;
+  background:#4dabf7;
+  color:white;
+  font-size:12px;
+  text-align:center;
+  border-radius:4px 4px 0 0;
+}
+.panel {
+  margin-top:20px;
+  padding:15px;
+  background:#f8f9fa;
+  border-left:5px solid #4dabf7;
+  line-height:1.6;
+}
+.stats {
+  display:flex;
+  justify-content:space-around;
+  margin-top:15px;
+}
+.stats div {
+  background:#e9ecef;
+  padding:10px 20px;
+  border-radius:8px;
+}
+.slider {
+  text-align:center;
+  margin-top:20px;
+}
+.slider span { font-weight:bold; }
+table {
+  width:100%;
+  border-collapse:collapse;
+  margin-top:20px;
+  line-height:1.5;
+  table-layout:fixed;
+}
+th, td {
+  border:1px solid #dee2e6;
+  padding:12px 10px;
+  text-align:center;
+  vertical-align:middle;
+  font-size:14px;
+}
+th { background:#e9ecef; font-size:15px; }
+
+/* ----------------- 범례 ----------------- */
+.legend {
+  background:#f8f9fa;
+  padding:10px 15px;
+  border-radius:8px;
+  font-size:13px;
+  box-shadow:0 2px 6px rgba(0,0,0,0.1);
+  display:flex; gap:15px; justify-content:center;
+  margin-bottom:15px;
+}
+.legend-item {
+  display:flex;
+  align-items:center;
+}
+.legend-color {
+  width:14px;
+  height:14px;
+  margin-right:8px;
+  border-radius:3px;
+}
+
+/* ----------------- 시간복잡도 그래프 ----------------- */
+.bar-chart { display:flex; flex-direction:column; align-items:center; }
+.chart-label { margin-top:5px; font-size:12px; }
+.bar-chart div { width:30px; border-radius:4px; text-align:center; color:white; }
+
+/* ----------------- 오프닝 ----------------- */
+#opening {
+  position:fixed;
+  top:0; left:0; width:100%; height:100%;
+  background:#343a40;
+  color:white;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  flex-direction:column;
+  font-size:32px;
+  font-weight:bold;
+  opacity:0;
+  transition: opacity 1s ease-in-out;
+  z-index:1000;
+}
+#opening-text {
+  font-size:18px;
+  font-weight:normal;
+  margin-top:15px;
+  text-align:center;
+  max-width:500px;
+  line-height:1.4;
+}
+</style>
+</head>
+<body>
+
+<!-- ----------------- 오프닝 ----------------- -->
+<div id="opening">
+  <div>알고리즘 시각화 학습 홈페이지</div>
+  <div id="opening-text">
+    버블 정렬과 선택 정렬의 과정을 단계별로 확인하고, 시간복잡도와 비교를 이해할 수 있습니다.
+  </div>
+</div>
+
+<div class="container">
+<h1>알고리즘 시각화 학습 홈페이지</h1>
+
+<div class="controls">
+  <button onclick="generateArray()" id="genBtn">배열 생성</button>
+  <button onclick="bubbleSort()" id="bubbleBtn">버블 정렬</button>
+  <button onclick="selectionSort()" id="selectBtn">선택 정렬</button>
+</div>
+
+<div id="array"></div>
+
+<div id="status" class="panel">정렬을 시작할 준비가 되었습니다.</div>
+<div id="info" class="panel">정렬 알고리즘을 선택하면 단계별로 표시됩니다.</div>
+
+<div class="stats">
+  <div>비교 횟수: <b id="compareCount">0</b></div>
+  <div>교환 횟수: <b id="swapCount">0</b></div>
+</div>
+
+<!-- 속도 슬라이더 -->
+<div class="slider">
+  <label>정렬 속도 조절</label><br>
+  <div style="display:flex; justify-content:center; align-items:center; gap:10px; margin-top:5px;">
+    <span>빠름</span>
+    <input type="range" min="150" max="800" value="350" onchange="changeSpeed(this.value)">
+    <span>느림</span>
+  </div>
+</div>
+
+<!-- ----------------- 범례 ----------------- -->
+<div class="legend">
+  <div class="legend-item"><div class="legend-color" style="background:red"></div>비교 중</div>
+  <div class="legend-item"><div class="legend-color" style="background:orange"></div>최소값 후보</div>
+  <div class="legend-item"><div class="legend-color" style="background:green"></div>정렬 완료</div>
+</div>
+
+<!-- ----------------- 정렬 비교 표 ----------------- -->
+<h2>정렬 알고리즘 비교</h2>
+<table>
+<tr><th>알고리즘</th><th>시간복잡도</th><th>장점</th><th>단점</th><th>안정성</th></tr>
+<tr>
+<td>버블 정렬</td>
+<td>O(n²)<br>배열 크기 증가 시 비교/교환 횟수 급격히 증가</td>
+<td>- 구현 간단, 이해 쉬움<br>- 작은 배열에서 학습용 적합<br>- 안정적: 같은 값 순서 유지</td>
+<td>- 비교/교환 횟수 많아 느림<br>- 큰 배열에서는 비효율적<br>- 실무 사용 거의 없음</td>
+<td>안정: 같은 값 순서가 바뀌지 않음</td>
+</tr>
+<tr>
+<td>선택 정렬</td>
+<td>O(n²)<br>배열 크기 증가 시 비교 횟수 많음, 교환 횟수는 적음</td>
+<td>- 구현 간단<br>- 교환 횟수 적어 데이터 이동 최소<br>- 작은 배열에서 이해 쉽고 직관적</td>
+<td>- 비교 횟수 많음<br>- 안정적이지 않음: 같은 값 순서 바뀔 수 있음<br>- 큰 배열에서는 느림</td>
+<td>불안정: 같은 값 순서 바뀔 수 있음</td>
+</tr>
+</table>
+
+<!-- ----------------- 시간복잡도 시각화 ----------------- -->
+<h2>시간복잡도 예상 비교</h2>
+<div style="display:flex; align-items:flex-end; gap:30px;">
+  <div id="complexityChart" style="display:flex; gap:50px;">
+    <div class="bar-chart"><div style="height:50%; background:#4dabf7;">50</div><div class="chart-label">버블 10개</div></div>
+    <div class="bar-chart"><div style="height:40%; background:#82c91e;">40</div><div class="chart-label">선택 10개</div></div>
+    <div class="bar-chart"><div style="height:100%; background:#4dabf7;">100</div><div class="chart-label">버블 100개</div></div>
+    <div class="bar-chart"><div style="height:80%; background:#82c91e;">80</div><div class="chart-label">선택 100개</div></div>
+  </div>
+  <div style="max-width:300px; font-size:13px; color:#495057; white-space:nowrap;">
+    ※ 파란색: 버블 정렬, 초록색: 선택 정렬. 그래프는 배열 크기에 따른 예상 비교/교환 횟수 상대 비교
+  </div>
+</div>
+
+</div>
+
+<script>
+let array=[], original=[];
+let isSorting=false, current="";
+let SPEED=350;
+
+const container=document.getElementById("array");
+const statusText=document.getElementById("status");
+const infoText=document.getElementById("info");
+const compareText=document.getElementById("compareCount");
+const swapText=document.getElementById("swapCount");
+const genBtn=document.getElementById("genBtn");
+const bubbleBtn=document.getElementById("bubbleBtn");
+const selectBtn=document.getElementById("selectBtn");
+
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+function changeSpeed(v){ SPEED=v; }
+function setButtonsDisabled(flag){
+  genBtn.disabled=flag; bubbleBtn.disabled=flag; selectBtn.disabled=flag;
+}
+function resetStats(){ compareText.textContent=0; swapText.textContent=0; }
+
+function renderArray(arr){
+  container.innerHTML="";
+  arr.forEach(v=>{
+    let bar=document.createElement("div");
+    bar.className="bar"; bar.style.height=v*2+"px"; bar.textContent=v;
+    container.appendChild(bar);
+  });
+}
+
+function generateArray(){
+  if(isSorting){ statusText.textContent=`${current} 정렬 실행 중`; return; }
+  array=[]; for(let i=0;i<8;i++) array.push(Math.floor(Math.random()*90)+10);
+  original=[...array]; resetStats(); renderArray(array);
+  statusText.textContent="새 배열이 생성되었습니다.";
+}
+
+function prepareSort(name){
+  array=[...original]; resetStats(); renderArray(array);
+  isSorting=true; current=name; setButtonsDisabled(true);
+}
+
+/* ----------------- 버블 정렬 ----------------- */
+async function bubbleSort(){
+  if(isSorting){ statusText.textContent=`${current} 정렬 실행 중`; return;}
+  prepareSort("버블"); statusText.textContent="버블 정렬을 실행 중입니다.";
+  infoText.innerHTML="<b>버블 정렬</b>: 인접 값을 비교하며 큰 값을 뒤로 이동";
+  const bars=document.getElementsByClassName("bar");
+  let compare=0, swap=0;
+  for(let i=0;i<array.length-1;i++){
+    for(let j=0;j<array.length-i-1;j++){
+      compare++; compareText.textContent=compare;
+      bars[j].style.background="red"; bars[j+1].style.background="red";
+      infoText.textContent=`${array[j]}과 ${array[j+1]} 비교 중`;
+      await sleep(SPEED);
+      if(array[j]>array[j+1]){
+        swap++; swapText.textContent=swap;
+        [array[j],array[j+1]]=[array[j+1],array[j]];
+        bars[j].style.height=array[j]*2+"px"; bars[j].textContent=array[j];
+        bars[j+1].style.height=array[j+1]*2+"px"; bars[j+1].textContent=array[j+1];
+        infoText.textContent+=` → 교환됨`;
+      }
+      bars[j].style.background="#4dabf7"; bars[j+1].style.background="#4dabf7";
+    }
+    bars[array.length-i-1].style.background="green";
+  }
+  for(let b of bars) b.style.background="green";
+  statusText.textContent="정렬 완료! 다른 정렬을 실행할 수 있습니다.";
+  infoText.textContent="버블 정렬 완료!";
+  isSorting=false; setButtonsDisabled(false);
+}
+
+/* ----------------- 선택 정렬 ----------------- */
+async function selectionSort(){
+  if(isSorting){ statusText.textContent=`${current} 정렬 실행 중`; return;}
+  prepareSort("선택"); statusText.textContent="선택 정렬을 실행 중입니다.";
+  infoText.innerHTML="<b>선택 정렬</b>: 각 단계에서 최소값을 찾아 앞으로 이동";
+  const bars=document.getElementsByClassName("bar");
+  let compare=0, swap=0;
+  for(let i=0;i<array.length;i++){
+    let min=i; bars[min].style.background="orange";
+    for(let j=i+1;j<array.length;j++){
+      compare++; compareText.textContent=compare;
+      bars[j].style.background="red"; infoText.textContent=`${array[min]}과 ${array[j]} 비교 중`;
+      await sleep(SPEED);
+      if(array[j]<array[min]){
+        bars[min].style.background="#4dabf7";
+        min=j; bars[min].style.background="orange";
+        infoText.textContent+=` → 최소값 후보 변경: ${array[min]}`;
+      } else bars[j].style.background="#4dabf7";
+    }
+    swap++; swapText.textContent=swap;
+    [array[i],array[min]]=[array[min],array[i]];
+    bars[i].style.height=array[i]*2+"px"; bars[i].textContent=array[i];
+    bars[min].style.height=array[min]*2+"px"; bars[min].textContent=array[min];
+    bars[i].style.background="green"; if(min!==i) bars[min].style.background="#4dabf7";
+  }
+  statusText.textContent="정렬 완료! 다른 정렬을 실행할 수 있습니다.";
+  infoText.textContent="선택 정렬 완료!";
+  isSorting=false; setButtonsDisabled(false);
+}
+
+/* ----------------- 초기 배열 생성 ----------------- */
+generateArray();
+
+/* ----------------- 오프닝 페이드 인/아웃 ----------------- */
+window.onload = function(){
+  const opening=document.getElementById("opening");
+  opening.style.opacity="1";
+  setTimeout(()=>{ opening.style.opacity="0"; },3000);
+  setTimeout(()=>{ opening.style.display="none"; },4000);
+}
+</script>
+</body>
+</html>
